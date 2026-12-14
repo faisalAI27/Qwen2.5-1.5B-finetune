@@ -46,7 +46,7 @@ This notebook loads **our fine-tuned model** from Hugging Face: Qwen2.5-1.5B-Ins
 **How to run:** run the cells from top to bottom.
 
 * **Google Colab:** choose *Runtime → Change runtime type → T4 GPU*. The setup cell fetches our code from GitHub and installs the answer grader. §1 downloads the base model (3.1 GB) and our adapter (295 MB) from Hugging Face.
-* **The Mac:** choose the kernel **Python (s1 viva)** (the project's `.venv-inference` environment). The model and adapter are already cached, so no internet is needed. The model writes about 11 tokens per second, so one question with a 1,024-token thinking budget takes about 2 minutes.
+* **The Mac:** choose the kernel **Python (s1 viva)** (the project's `.venv-inference` environment). The model and adapter are already cached, so no internet is needed. The model writes about 8–11 tokens per second there, so one question can take 3–5 minutes; Colab's T4 is faster.
 ''')
 
 md('## 0 · Setup')
@@ -473,7 +473,7 @@ def answer_from(context, stop, answer_budget, stream):
     return text, len(answer), answer_stop is None
 
 
-def ask(question, think_budget=1024, waits=0, answer_budget=512, gold=None, stream=True):
+def ask(question, think_budget=1024, waits=0, answer_budget=1536, gold=None, stream=True):
     start = time.time()
     prompt = s1_prompt(question)
     if stream:
@@ -519,7 +519,7 @@ The question below is not in s1K or MATH-500. A rectangle with perimeter 46 and 
 code(r'''
 THINK_BUDGET = 1024     # try 256: less thinking, so the answer is forced earlier
 WAITS = 0               # try 1: if the model stops by itself, it is made to keep thinking once
-ANSWER_BUDGET = 512     # tokens allowed for the final answer
+ANSWER_BUDGET = 1536    # tokens allowed for the answer section (as in the evaluation)
 
 QUESTION = 'A rectangle has a perimeter of 46 cm and an area of 120 cm^2. What is the length of its diagonal, in cm?'
 GOLD = '17'             # set to None if you do not know the answer
@@ -541,7 +541,7 @@ This is how the evaluation built conditions D256–D2048. It generated the think
 ''')
 code(r'''
 trace, prompt = demo['first_segment'], demo['prompt']
-budgets = [b for b in (32, 64, 128, 256, 512, 1024) if b < len(trace)] + [len(trace)]
+budgets = sorted({min(b, len(trace)) for b in (128, 512, 1024)})
 print(f"The §5 trace is {len(trace):,} tokens. Question: {QUESTION}\n")
 print(f"{'budget':>7}  {'thinking kept':>13}  {'how thinking ended':<30}{'answer':<14}{'correct'}")
 for budget in budgets:
@@ -571,7 +571,7 @@ math500 = [json.loads(line) for line in open(path)]
 frozen = json.loads((PROJECT / 'manifests/math500_questions.json').read_text())
 assert {r['unique_id'] for r in math500} == {r['id'] for r in frozen['rows']}, 'not the frozen test set'
 
-N_QUESTIONS = 4
+N_QUESTIONS = 2
 picked = random.Random(3).sample(math500, N_QUESTIONS)
 checked = []
 for q in picked:
