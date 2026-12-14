@@ -1,0 +1,33 @@
+{
+  "source_repository": "https://github.com/Mibrahim2003/NLP-Project",
+  "source_commit": "b71dcd3253ad5b871e2ff2d29fc271f882411979",
+  "fetched_on": "2026-12-14",
+  "run_name": "s1-run2-seed42-full-fp32merge",
+  "run_completed": "2026-12-13",
+  "hardware": "NVIDIA RTX A2000 12 GB, Pop!_OS 22.04 (native Linux)",
+  "results_zip_sha256": "7a3ca84b64fbf4b89ab36545d27c1d22597897d7121f160d66ef552278846bab",
+  "results_zip_note": "The 4.7 GB results.zip (raw generations, grades, checkpoints, logs) is not in the upstream repository; only its checksum is.",
+  "file_mapping": {
+    "table1.csv": "results/tables/table1.csv",
+    "table2.csv": "results/tables/table2.csv",
+    "per-epoch.csv": "results/tables/per-epoch.csv",
+    "statistics.json": "results/tables/statistics.json",
+    "time-cost-energy.json": "results/tables/time-cost-energy.json",
+    "upstream_README.md": "README.md",
+    "../../../notebooks/run2_s1_training_evaluation_A2000.ipynb": "run2_s1_training_evaluation.ipynb"
+  },
+  "sha256": {
+    "per-epoch.csv": "0bd08781d415c0464236ff23d677ef4411958eb392c1e14a2eb7dc0f9212aafe",
+    "statistics.json": "1a1eba4b6c58f9af2b21eac089f4f5d344b5374042947d36274f1325ddcd3b7b",
+    "table1.csv": "41f10e51bd323821cd8e25b227e1687eb25f169c8d2266dd282ff20ef30f3227",
+    "table2.csv": "d69efd957d60736018150eade8a38cf3de4a3c4573bebe6cfb9816f77968bfea",
+    "time-cost-energy.json": "2704eb260a3303613ccfb7f4d4ac723a0e1dd96912d6ff3f9f750003ab518823",
+    "upstream_README.md": "5e93fd0395b95e71929fa4cbd150a09598a7e43f713ce57fbbeb2d5555a8f9cd",
+    "notebook": "5a1787b5354922a70dabc405b5d5bef77d833fb39f1f73b35db38f667d299394"
+  },
+  "notebook_differences_vs_local_build": [
+    "Embedded scripts/run2/train.py: two-step merge check (FP32 merge vs exact FP32 reference, then BF16 top-1 agreement) replacing the BF16-vs-BF16 check that halted the first attempt after epoch 1",
+    "Cell 1: RUN_NAME = 's1-run2-seed42-full-fp32merge'",
+    "Cell 7: OVERRIDE_REASON preset for unattended running (gate passed naturally; override not applied)"
+  ]
+}

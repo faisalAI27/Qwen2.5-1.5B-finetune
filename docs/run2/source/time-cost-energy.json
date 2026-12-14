@@ -1,0 +1,17 @@
+{
+  "gpu_stage_hours": 15.766133673729264,
+  "completed_stage_hours": 17.300077440637754,
+  "pipeline_observed_hours": 17.301241026918092,
+  "hourly_price": null,
+  "estimated_cost": null,
+  "cost_scope": "Observed pipeline sessions through main completion/failure, including setup; excludes final archive/plot tail and idle time outside sessions; not provider billing",
+  "gpu_hours_definition": "Wall time of GPU stages including load/prefill; not summed request latency or utilization-adjusted compute",
+  "incremental_inference_tokens": 11970727,
+  "inference_stage_seconds": 15537.614744993742,
+  "inference_tokens_per_second": 770.435307894154,
+  "gpu_energy_kwh": 1.0931741258229968,
+  "energy_sampled_seconds": 62247.99156284332,
+  "energy_scope": "Trapezoidal integration of nvidia-smi GPU board power only; not whole-system energy; gaps >45s omitted",
+  "training_input_tokens_per_second": 635.9705745997337,
+  "completed_optimizer_updates": 280
+}

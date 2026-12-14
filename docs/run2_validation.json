@@ -1,0 +1,73 @@
+{
+ "date": "2026-12-12",
+ "notebook": "notebooks/run2_s1_training_evaluation.ipynb",
+ "notebook_sha256": "34cb096acd0256a7ea6d8224565a5019e22039d3031a621653e7c1f756487e30",
+ "embedded_payload_sha256": "3a11de3f86b84efb4a2578924f83daa6e2b1e791f04b911f3d0af9f33cf86b23",
+ "unique_tests_passed": 18,
+ "cuda_execution_tested": false,
+ "linux_dependency_resolution": "passed; x86_64 Python 3.12, no CUDA packages installed locally",
+ "resolved_distributions": 185,
+ "dependency_lock_sha256": "0333043e7d9b84f0911a84fb9fafaa1c08651ce93b78ebfdde5ef3d5b4e576d7",
+ "cpu_suite": {
+  "environment": ".venv-inference",
+  "torch": "2.9.1",
+  "transformers": "5.10.1",
+  "peft": "0.21.3",
+  "tests": 18,
+  "passed": 17,
+  "skipped": 1,
+  "skip": "math-verify unavailable; test passed in .venv-eval"
+ },
+ "grader_and_pipeline_suite": {
+  "environment": ".venv-eval",
+  "math-verify": "0.9.0",
+  "sympy": "1.14.0",
+  "numpy": "2.4.3",
+  "matplotlib": "3.10.6",
+  "tests": 15,
+  "passed": 15
+ },
+ "standalone_notebook": "schema validated, every code cell compiled; parameter, unpack and preflight cells executed outside the repository (Linux faked on macOS) with a fake nvidia-smi: problems listed together, preflight_failed status and diagnostic ZIP written",
+ "data_assertions": {
+  "train": 896,
+  "dev": 100,
+  "excluded": 4,
+  "train_input_tokens": 5066380,
+  "train_targets": 4926536,
+  "dev_targets": 555371,
+  "maximum_sequence_tokens": 9109
+ },
+ "limits": [
+  "CPU test library versions differ from pinned Linux runtime; the GPU pilot is required.",
+  "Synthetic generation is test data only, not evidence of real model performance.",
+  "Actual training, GPU OOM behaviour, 1.5B BF16 merge tolerance, GPU time/cost and accuracy have not been measured.",
+  "The A2000 time estimate is a model-based estimate; the monitor ETA replaces it after the first updates."
+ ],
+ "local_pc_update_2026_12_12": {
+  "target": "RTX A2000 12 GB on native Ubuntu or WSL2 Ubuntu",
+  "defaults": {
+   "PILOT": false,
+   "TRAIN_MODE": "lora",
+   "GPU_MEMORY_UTILIZATION": 0.85,
+   "WORKSPACE": "~/s1-run2 (S1_WORKSPACE overrides)"
+  },
+  "changes": [
+   "Natural-delimiter gate enforced only at the primary epoch; earlier epochs recorded as diagnostics",
+   "Optional recorded format_gate_override.json for the primary epoch (training kept, no identity change)",
+   "vLLM capacity probe runs on the pinned base before training",
+   "GPU_MEMORY_UTILIZATION parameter; friendly error when other programs hold GPU memory",
+   "Preflight: C compiler, Python headers, venv creation, driver >= 570, VRAM, free VRAM, disk, RAM, WSL path",
+   "Monitor prints progress and training ETA every 10 minutes"
+  ],
+  "static_api_check": "vLLM v0.11.2 source: AsyncLLM.from_engine_args/generate/abort/shutdown, all EngineArgs and SamplingParams fields used, CUMULATIVE output default, startup free-memory check (free >= utilization x total after context) verified; transformers 4.57.1 SDPA uses mask-free GQA path for unpadded causal training",
+  "time_estimate_hours": {
+   "setup": 0.5,
+   "training_5_epochs": "8.5 (6.5-11)",
+   "per_epoch_dev_and_export": "1.5-2",
+   "math500": "3.5 (2.5-6)",
+   "grading_analysis": 0.3,
+   "total": "~15 (11-20)",
+   "basis": "FLOP model from measured 5,066,380 tokens/epoch and E[L^2]=34.16M, A2000 ~32 TFLOPS dense BF16 at ~30-35% utilisation; inference from run-1 4090 throughput scaled by 288 vs 1008 GB/s and batch 64; estimate, not a measurement"
+  }
+ }
+}

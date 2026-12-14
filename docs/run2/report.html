@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Small-Scale s1 on Qwen2.5-1.5B: Final Report (Run 2)</title>
+<meta name="author" content="Faisal Imran; Muhammad Ibrahim; Hamza Saeed">
+<meta name="description" content="s1-style fine-tuning and budget forcing on Qwen2.5-1.5B-Instruct, evaluated on MATH-500">
+<style>
+@page {
+  size: A4;
+  margin: 19mm 19mm 17mm 19mm;
+  @top-left { content: "Small-scale s1 on Qwen2.5-1.5B \2014  Final report (Run 2)"; font-family: "Helvetica Neue"; font-size: 7.4pt; color: #666666; vertical-align: bottom; padding-bottom: 5mm; }
+  @top-right { content: "Imran \00B7  Ibrahim \00B7  Saeed"; font-family: "Helvetica Neue"; font-size: 7.4pt; color: #666666; vertical-align: bottom; padding-bottom: 5mm; }
+  @bottom-right { content: counter(page) " / " counter(pages); font-family: "Helvetica Neue"; font-size: 7.4pt; color: #666666; vertical-align: top; padding-top: 4mm; }
+}
+@page :first { @top-left { content: none; } @top-right { content: none; } }
+
+html { font-family: Charter, Georgia, serif; font-size: 9.5pt; line-height: 1.47; color: #191919; }
+body { margin: 0; }
+p { margin: 0 0 6.5pt; hyphens: auto; hyphenate-character: "-"; }
+a { color: inherit; text-decoration: none; }
+b, strong { font-weight: bold; }
+.sans { font-family: "Helvetica Neue", sans-serif; }
+
+h1 { font-family: "Helvetica Neue"; font-size: 21pt; line-height: 1.14; font-weight: bold; letter-spacing: -0.25pt; margin: 0 0 7pt; }
+.subtitle { font-family: "Helvetica Neue"; font-size: 10.6pt; line-height: 1.38; color: #3d3d3d; margin: 0 0 11pt; }
+.authors { font-family: "Helvetica Neue"; font-size: 10pt; font-weight: 500; margin: 0 0 2pt; }
+.meta { font-family: "Helvetica Neue"; font-size: 8pt; color: #666666; line-height: 1.45; margin: 0 0 4pt; }
+.rule { border-top: 0.75pt solid #191919; margin: 10pt 0 0; }
+
+h2 { font-family: "Helvetica Neue"; font-size: 12.6pt; line-height: 1.25; font-weight: bold; margin: 17pt 0 6pt; break-after: avoid; }
+h2 .n { display: inline-block; min-width: 17pt; }
+h3 { font-family: "Helvetica Neue"; font-size: 9.8pt; line-height: 1.3; font-weight: bold; margin: 11pt 0 4pt; break-after: avoid; }
+h2 + h3 { margin-top: 4pt; }
+.pb { break-before: page; }
+.keep { break-inside: avoid; }
+
+ul, ol { margin: 0 0 6.5pt; padding-left: 13pt; }
+li { margin: 0 0 2.6pt; }
+
+/* tables */
+table { width: 100%; border-collapse: collapse; font-family: "Helvetica Neue"; font-size: 7.85pt; line-height: 1.3; font-variant-numeric: tabular-nums; margin: 5pt 0 0; break-inside: avoid; }
+th { font-weight: 500; text-align: right; vertical-align: bottom; padding: 2.6pt 5pt 3pt; border-bottom: 0.75pt solid #191919; color: #191919; }
+td { text-align: right; vertical-align: top; padding: 2.5pt 5pt; border-bottom: 0.5pt solid #e7e7e7; }
+table.num td { white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; padding-left: 0; }
+th:last-child, td:last-child { padding-right: 0; }
+td.l, th.l { text-align: left; }
+table.text td, table.text th { text-align: left; }
+table.text td:first-child { font-weight: 500; white-space: nowrap; }
+tr.hl td { background: #eef4fc; }
+tr.sep td { border-top: 0.75pt solid #c2c2c2; }
+td.muted, .muted { color: #666666; }
+.caption { font-family: "Helvetica Neue"; font-size: 7.7pt; line-height: 1.38; color: #666666; margin: 4pt 0 12pt; }
+.caption b { color: #191919; font-weight: 500; }
+
+figure { margin: 8pt 0 0; break-inside: avoid; }
+figure img { width: 100%; display: block; }
+
+/* at-a-glance tiles */
+.tiles { display: flex; margin: 12pt 0 4pt; }
+.tile { flex: 1 1 0; border-top: 0.75pt solid #191919; padding: 6pt 9pt 0 0; margin-right: 11pt; }
+.tile:last-child { margin-right: 0; }
+.tile .v { font-family: "Helvetica Neue"; font-size: 20pt; font-weight: 500; line-height: 1.1; letter-spacing: -0.3pt; }
+.tile .l { font-family: "Helvetica Neue"; font-size: 7.9pt; line-height: 1.3; margin-top: 3pt; }
+.tile .s { font-family: "Helvetica Neue"; font-size: 7.3pt; line-height: 1.3; color: #666666; margin-top: 2pt; }
+.sw { display: inline-block; width: 6.5pt; height: 6.5pt; border-radius: 1.2pt; margin-right: 4pt; vertical-align: 0; }
+.sw.ft { background: #257de0; } .sw.base { background: #f47230; } .sw.s1 { background: #00b894; } .sw.gray { background: #a3a3a3; }
+
+.box { background: #f4f5f7; border-radius: 3pt; padding: 9pt 12pt 4pt; margin: 10pt 0 10pt; break-inside: avoid; }
+.box h3 { margin-top: 0; }
+.abstract p { margin-bottom: 5pt; }
+
+pre, code { font-family: Menlo, monospace; }
+code { font-size: 7.9pt; }
+pre { font-size: 7.5pt; line-height: 1.42; background: #f4f5f7; border-radius: 3pt; padding: 7pt 10pt; margin: 5pt 0 8pt; white-space: pre-wrap; break-inside: avoid; }
+
+/* pipeline diagram */
+.pipe { display: flex; align-items: stretch; margin: 6pt 0 0; font-family: "Helvetica Neue"; }
+.stage { flex: 1 1 0; border: 0.75pt solid #c2c2c2; border-radius: 3pt; padding: 5pt 5pt 4pt; background: #ffffff; }
+.stage.loop { border-color: #257de0; background: #f3f8fe; }
+.stage .k { font-size: 6.8pt; color: #666666; letter-spacing: 0.2pt; }
+.stage .t { font-size: 8pt; font-weight: bold; line-height: 1.2; margin: 1pt 0 2.5pt; }
+.stage .d { font-size: 6.9pt; line-height: 1.3; color: #3d3d3d; }
+.arrow { flex: 0 0 9pt; text-align: center; padding-top: 18pt; }
+.loopnote { font-family: "Helvetica Neue"; font-size: 7.2pt; color: #257de0; margin: 3pt 0 0; text-align: center; }
+
+.refs { break-inside: avoid; }
+.refs p { font-size: 8.4pt; line-height: 1.4; margin-bottom: 4pt; padding-left: 16pt; text-indent: -16pt; }
+.small { font-size: 8.4pt; }
+</style>
+</head>
+<body>
+
+<!-- ============================================================ TITLE -->
+<h1>Small-Scale s1: Does s1K Fine-Tuning and Budget Forcing Help a 1.5B Model?</h1>
+<p class="subtitle">Final project report on Run 2. Qwen2.5-1.5B-Instruct was trained for five epochs on one 12 GB RTX A2000, following the s1 paper&rsquo;s optimisation recipe, and evaluated under 11 conditions on all 500 MATH-500 problems.</p>
+<p class="authors">Faisal Imran &middot; Muhammad Ibrahim &middot; Hamza Saeed</p>
+<p class="meta">NLP course project &middot; 14 December 2026 &middot; Reference paper: Muennighoff et al., <i>s1: Simple test-time scaling</i>, arXiv:2501.19393v1<br>
+Run <code>s1-run2-seed42-full-fp32merge</code>, completed 13 December 2026 &middot; 17.3 h wall time &middot; 1.09 kWh GPU energy &middot; 5,500 graded generations</p>
+<div class="rule"></div>
+
+<div class="tiles">
+  <div class="tile"><div class="v">41.2%</div><div class="l"><span class="sw ft"></span>Fine-tuned model, natural stop (C)</div><div class="s">206 of 500 correct</div></div>
+  <div class="tile"><div class="v">41.8%</div><div class="l"><span class="sw s1"></span>Untrained base, same s1 format (B2_C)</div><div class="s">Training effect &minus;0.6 pp, 95% CI [&minus;5.6, +4.4]</div></div>
+  <div class="tile"><div class="v">56.6%</div><div class="l"><span class="sw base"></span>Untrained base, step-by-step prompt (B)</div><div class="s">Best of all 11 conditions</div></div>
+  <div class="tile"><div class="v">72%</div><div class="l">Fewer tokens with a 1,024-token cap</div><div class="s">D1024 41.0% vs C 41.2%, same questions</div></div>
+</div>
+
+<div class="abstract">
+<h2 style="margin-top:12pt">Abstract</h2>
+<p>The s1 paper fine-tunes Qwen2.5-32B-Instruct on 1,000 curated reasoning traces (s1K). It then controls test-time compute with <i>budget forcing</i>: cutting the thinking phase off at a token cap, or extending it by appending &ldquo;Wait&rdquo;. We test whether this recipe transfers to a model about twenty times smaller, trained on a single 12 GB GPU. This report covers our second run. The first run trained for one epoch on an 8 GB Apple M1 with a 4-bit base model and departed from the paper&rsquo;s recipe in several ways. Run 2 follows the paper&rsquo;s optimisation settings: five epochs, effective batch 16, AdamW with &beta; = (0.9, 0.95), weight decay 10<sup>&minus;4</sup>, warm-up and cosine decay. It uses LoRA (rank 64 on all linear layers) instead of full fine-tuning so that training fits in memory.</p>
+<p>The fine-tuned model scores <b>41.2%</b> on MATH-500. That is statistically indistinguishable from the untrained base model in the same think/answer format (41.8%; paired difference &minus;0.6 pp, 95% CI [&minus;5.6, +4.4]). It is far below the untrained base model with a plain step-by-step prompt (<b>56.6%</b>). Capping reasoning at 1,024 tokens keeps accuracy (41.0%) and cuts generated tokens by 72%. Appending &ldquo;Wait&rdquo; changes accuracy by less than one point. The dominant failure is non-termination: <b>63%</b> of fine-tuned outputs never end their reasoning within 8,192 tokens, and those outputs are correct only 27.3% of the time. At this scale, s1K teaches the long-reasoning style but not when to stop.</p>
+</div>
+
+<div class="box">
+<h3>Key findings</h3>
+<ul>
+<li><b>No measurable gain from fine-tuning.</b> With prompt format and token budgets held fixed, the adapter changes accuracy by &minus;0.6 pp (natural stop) and &minus;1.4 pp (1,024 cap). It fixes 81 questions and breaks 84.</li>
+<li><b>Plain chain-of-thought prompting wins.</b> The untrained base model with a step-by-step prompt scores 15.4 pp above the fine-tuned model, at about one eighth of its token cost.</li>
+<li><b>Budget forcing works as a cost control, not as a quality control.</b> Accuracy is flat from 1,024 reasoning tokens upward. Only a 256-token cap hurts (&minus;7.0 pp). One or two &ldquo;Wait&rdquo; extensions change accuracy by +0.2 and &minus;0.6 pp.</li>
+<li><b>The model learned the format but not when to stop.</b> It emits the s1 answer delimiter on its own on 9% of dev questions (peak 16% at epoch 3). Run 1 never produced it on the test set.</li>
+<li><b>Run 2 scores are 12&ndash;14 points higher than Run 1 in every condition</b>, including the untrained base conditions. Most of that shift comes from evaluating the original BF16 weights instead of a base rebuilt from 4-bit weights, not from better training.</li>
+</ul>
+</div>
+
+<!-- ============================================================ 1 -->
+<h2 class="pb"><span class="n">1</span>Introduction</h2>
+<p>A language model can often solve harder problems if it is allowed to &ldquo;think&rdquo; longer before answering. <i>Test-time scaling</i> methods trade extra inference compute for accuracy. The s1 paper [1] showed that a very simple recipe is enough at 32B scale. Fine-tune Qwen2.5-32B-Instruct on just 1,000 carefully selected reasoning traces (s1K). Then control how long the model reasons with <i>budget forcing</i>: a hard cap that forces an early answer, or a suppressed stop plus the word &ldquo;Wait&rdquo; to make it keep reasoning.</p>
+<p>Our project asks whether the same recipe helps a much smaller model, Qwen2.5-1.5B-Instruct [2], on hardware a student team can access. We measure accuracy and cost on all 500 MATH-500 problems [5, 6], with paired statistics so that every comparison is made on the same questions. This is the second and final run of the project. Section 3 explains what changed from the first run and why.</p>
+
+<table class="text keep">
+<thead><tr><th>#</th><th>Research question</th><th>Answered by</th></tr></thead>
+<tbody>
+<tr><td>RQ1</td><td>Does s1-style fine-tuning beat the same base model prompted to answer directly, or to reason step by step?</td><td>C vs A, B</td></tr>
+<tr><td>RQ2</td><td>With the prompt format and budgets held fixed, does training itself change accuracy?</td><td>C vs B2_C; D1024 vs B2_D1024</td></tr>
+<tr><td>RQ3</td><td>Budget forcing by truncation: how much accuracy is lost, and how many tokens are saved, at caps of 256&ndash;2,048 reasoning tokens?</td><td>D256&ndash;D2048 vs C</td></tr>
+<tr><td>RQ4</td><td>Budget forcing by extension: does appending &ldquo;Wait&rdquo; once or twice rescue wrong answers, as in s1?</td><td>E1, E2 vs C</td></tr>
+<tr><td>RQ5</td><td>How do held-out loss and the learned answer format develop over the five epochs?</td><td>Per-epoch dev metrics</td></tr>
+</tbody></table>
+<p class="caption"><b>Table 1.</b> Research questions and the conditions that answer them. Conditions are defined in Section 4.3.</p>
+
+<!-- ============================================================ 2 -->
+<h2><span class="n">2</span>Background: the s1 method</h2>
+<h3>2.1 s1K and supervised fine-tuning</h3>
+<p>s1K contains 1,000 questions, mostly competition mathematics plus science and other quantitative domains. They were selected from a pool of 59,029 for <i>quality</i>, <i>difficulty</i> and <i>diversity</i>. Each question comes with a long reasoning trace and an answer produced by a stronger teacher model (Gemini Flash Thinking for the original s1K). The model is trained with ordinary next-token loss on the assistant turn only. The prompt is masked, so the model learns to reason inside a <code>think</code> block and then to switch to an <code>answer</code> block by itself:</p>
+<pre>&lt;|im_start|&gt;user
+{question}&lt;|im_end|&gt;
+&lt;|im_start|&gt;assistant
+&lt;|im_start|&gt;think
+{teacher reasoning trace}
+&lt;|im_start|&gt;answer
+Answer: {teacher answer}&lt;|im_end|&gt;</pre>
+<p>In the paper, the 32B model trained this way (s1-32B) reaches 93.0% on MATH-500, against 84.0% for its base model Qwen2.5-32B-Instruct. Without budget forcing it scores 92.6%. Training took 26 minutes on 16 H100 GPUs.</p>
+
+<h3>2.2 Budget forcing</h3>
+<p>Budget forcing changes only decoding; the model is not retrained. A <b>maximum budget</b> stops the thinking phase once it reaches <i>N</i> tokens and appends the end-of-thinking delimiter, so the model must answer with what it has. The paper also appends &ldquo;Final Answer:&rdquo; at this point. A <b>minimum budget</b> suppresses the end-of-thinking delimiter when the model tries to stop, appends &ldquo;Wait&rdquo;, and lets it continue. This often makes the model re-check its work. In s1, extension is what produces the test-time scaling curve: on AIME 2024, s1-32B improves from 50.0% to 56.7% with budget forcing. On MATH-500 the gain is only 0.4 points.</p>
+
+<!-- ============================================================ 3 -->
+<h2><span class="n">3</span>From Run 1 to Run 2</h2>
+<p><b>Run 1</b> (November 2026) was a resource-constrained first attempt. It trained a rank-16 LoRA adapter on the attention projections for <i>one</i> epoch (56 updates, 17.8 hours) on an 8 GB Apple M1 MacBook Air. The base weights were quantised to 4 bits, and the learning rate was constant. Evaluation ran later on a rented RTX 4090 with vLLM. Because vLLM cannot read the Mac&rsquo;s 4-bit format, every condition was evaluated on a base model rebuilt in FP16 from the 4-bit weights, including the &ldquo;untrained&rdquo; conditions A and B. In Run 1 the fine-tuned model scored 28.6% against 43.0% for the base model with a reasoning prompt. The adapter never ended its reasoning with the learned answer delimiter on the test set; every stop was an end-of-sequence token or a budget limit. A shared &ldquo;Final Answer:&rdquo; label therefore had to be injected for all adapted conditions.</p>
+<p>Run 1 differed from the paper in epochs, learning-rate schedule, optimiser settings, adapter capacity and base precision. That made it hard to say whether the weak result came from the method or from our shortcuts. <b>Run 2</b> closes every gap that a 12 GB GPU allows. It also tightens the evaluation: it adds matched base-model controls in the s1 format, and D and E reuse C&rsquo;s exact saved reasoning. Table 2 sets the three configurations side by side.</p>
+
+<table class="text">
+<thead><tr><th>Setting</th><th>s1 paper (s1-32B)</th><th>Run 1</th><th>Run 2 (this report)</th></tr></thead>
+<tbody>
+<tr><td>Base model</td><td>Qwen2.5-32B-Instruct</td><td>Qwen2.5-1.5B-Instruct</td><td>Qwen2.5-1.5B-Instruct</td></tr>
+<tr><td>Weights updated</td><td>All (full fine-tuning)</td><td>LoRA r16, attention q/k/v/o; 4.36M params (0.28%)</td><td>LoRA r64, &alpha;128, all linear layers; 73.9M params (4.8%)</td></tr>
+<tr><td>Training data</td><td>1,000 s1K</td><td>896 train / 100 dev; 4 overlaps removed</td><td>Same split as Run 1</td></tr>
+<tr><td>Epochs / updates</td><td>5 / 315</td><td>1 / 56</td><td><b>5 / 280</b></td></tr>
+<tr><td>Effective batch</td><td>16</td><td>16 (1 &times; 16 accumulation)</td><td>16 (1 &times; 16 accumulation)</td></tr>
+<tr><td>Learning rate</td><td>1e-5, 5% warm-up, cosine to 0</td><td>5e-5, constant</td><td><b>1e-4, 5% warm-up (14 updates), cosine to 0</b></td></tr>
+<tr><td>Optimiser</td><td>AdamW (0.9, 0.95), wd 1e-4</td><td>AdamW (0.9, 0.999), wd 0</td><td><b>AdamW (0.9, 0.95), wd 1e-4</b></td></tr>
+<tr><td>Base weights in training</td><td>BF16</td><td>4-bit (affine, group 64)</td><td><b>BF16, unquantised</b></td></tr>
+<tr><td>Sequence limit</td><td>32,768</td><td>9,216; nothing truncated</td><td>9,216; nothing truncated</td></tr>
+<tr><td>Hardware / time</td><td>16 &times; H100, 26 min</td><td>Apple M1 8 GB, 17.8 h</td><td>RTX A2000 12 GB, 11.1 h</td></tr>
+<tr><td>Evaluation weights</td><td>&mdash;</td><td>FP16 rebuilt from 4-bit, RTX 4090</td><td><b>Original BF16 weights</b>, same A2000</td></tr>
+<tr><td>Answer readout</td><td>&ldquo;Final Answer:&rdquo; added when forcing</td><td>&ldquo;Final Answer:&rdquo; injected for all C/D/E</td><td>Structural answer header only; no label</td></tr>
+<tr><td>D/E relative to C</td><td>&mdash;</td><td>Generated separately; about 21% of E traces diverged from C before the intervention</td><td><b>Reuse C&rsquo;s exact saved reasoning tokens</b></td></tr>
+<tr><td>Matched base control</td><td>&mdash;</td><td>None</td><td><b>B2_C and B2_D1024</b></td></tr>
+</tbody></table>
+<p class="caption"><b>Table 2.</b> Paper recipe, Run 1 and Run 2. Bold marks where Run 2 moves closer to the paper or tightens the evaluation. LoRA and the higher learning rate are forced by the 12 GB GPU: full fine-tuning of the 1.5B model needs about 25 GB of VRAM, and LoRA adapters are usually trained with a larger learning rate than full models.</p>
+
+<!-- ============================================================ 4 -->
+<h2><span class="n">4</span>Method</h2>
+<h3>4.1 Data and contamination control</h3>
+<p>We use the original s1K at a pinned revision, not the later s1K-1.1. A seeded split (seed 42, frozen from Run 1) gives 900 training and 100 development questions. Four training rows duplicate or nearly duplicate MATH-500 test problems and are removed, leaving <b>896 training</b> and <b>100 development</b> examples. One epoch is 5,066,380 input tokens and 4,926,536 supervised tokens; the average example is about 5,650 tokens long. The longest example, at 9,109 tokens, fits within the 9,216-token context, so no example is truncated or dropped. Dev NLL is always measured on the same 555,371 target tokens. MATH-500 is downloaded <i>only after</i> the epoch-5 format gate passes (Section 4.5), and its question hashes are checked against a frozen manifest.</p>
+
+<h3>4.2 Training recipe</h3>
+<table class="text">
+<tbody>
+<tr><td>Method</td><td>LoRA, rank 64, &alpha; = 128 (&alpha;/r = 2, as in Run 1), dropout 0.05, no bias; all decoder linear layers (q, k, v, o, gate, up, down) in all 28 layers. Embeddings and output head frozen. 73,859,072 trainable parameters.</td></tr>
+<tr><td>Precision</td><td>Unquantised BF16 base; FP32 adapter weights and optimiser state; BF16 autocast. TF32 disabled.</td></tr>
+<tr><td>Schedule</td><td>5 epochs &times; 56 updates = 280 optimiser updates. Effective batch 16 (micro-batch 1 &times; 16 accumulation, no padding). Deterministic length-grouped windows, reshuffled each epoch.</td></tr>
+<tr><td>Optimiser</td><td>AdamW, &beta; = (0.9, 0.95), &epsilon; = 1e-8, weight decay 1e-4. Learning rate 1e-4 with 14-update linear warm-up, then cosine decay to 0 at update 280. Gradient clipping 1.0.</td></tr>
+<tr><td>Loss</td><td>Mean next-token loss over supervised assistant tokens. The vocabulary projection is checkpointed in 128-token chunks to avoid materialising 9K &times; 152K logits.</td></tr>
+<tr><td>Primary model</td><td>Fixed in advance at <b>epoch 5</b>. No checkpoint is chosen using test results.</td></tr>
+</tbody></table>
+<p class="caption"><b>Table 3.</b> Run 2 training configuration.</p>
+<p>After each epoch, the adapter is merged into the base in FP32 and exported as a dense BF16 model for vLLM. Two checks guard the export. The FP32 merge must match the unmerged FP32 model within 0.05 logits; the largest difference observed was 0.0025. The BF16 export must then agree with the FP32 reference on at least 90% of top-1 predictions over 48 probe positions; the untrained base scores only 56&ndash;63% on this check (Appendix C).</p>
+
+<h3>4.3 Evaluation conditions</h3>
+<p>All 11 conditions use greedy decoding with vLLM 0.11.2 [4] in BF16, 64 concurrent sequences, prefix caching and a 16,384-token context. Structured conditions get up to 8,192 reasoning tokens, then up to 1,536 answer tokens, within a 12,288-token absolute ceiling. A and B get 9,728 tokens in total.</p>
+<table class="text">
+<thead><tr><th>Condition</th><th>Model</th><th>Prompt / format</th><th>Reasoning control</th></tr></thead>
+<tbody>
+<tr><td><span class="sw base"></span>A</td><td>Base</td><td>System prompt + &ldquo;give only the final answer&rdquo;</td><td>None (direct answer)</td></tr>
+<tr><td><span class="sw base"></span>B</td><td>Base</td><td>System prompt + &ldquo;solve the problem step by step&rdquo;</td><td>None (plain chain of thought [7])</td></tr>
+<tr><td><span class="sw s1"></span>B2_C</td><td>Base</td><td>s1 think/answer format</td><td>Natural stop; matched control for C</td></tr>
+<tr><td><span class="sw s1"></span>B2_D1024</td><td>Base</td><td>s1 format</td><td>B2_C reasoning cut at 1,024; matched control for D1024</td></tr>
+<tr class="sep"><td><span class="sw ft"></span>C</td><td>Fine-tuned</td><td>s1 format</td><td>Natural stop: the reference trace</td></tr>
+<tr><td><span class="sw ft"></span>D256&ndash;D2048</td><td>Fine-tuned</td><td>s1 format</td><td>C&rsquo;s saved reasoning truncated at 256 / 512 / 1,024 / 2,048 tokens, then the answer header is forced</td></tr>
+<tr><td><span class="sw ft"></span>E1, E2</td><td>Fine-tuned</td><td>s1 format</td><td>C&rsquo;s saved reasoning extended: at a genuine stop, the stop is removed and &ldquo;\nWait&rdquo; appended, up to 1 or 2 times</td></tr>
+</tbody></table>
+<p class="caption"><b>Table 4.</b> The 11 evaluation conditions (11 &times; 500 = 5,500 generations).</p>
+
+<h3>4.4 Paired design and cost accounting</h3>
+<p>D and E never regenerate the reasoning prefix. They load C&rsquo;s saved token IDs, and prefix equality is checked before any new token is generated. Any difference from C is therefore caused by the intervention alone. If C stopped before reaching a cap <i>N</i>, D<i>N</i> keeps C&rsquo;s full reasoning and regenerates only the answer. No &ldquo;Final Answer:&rdquo; label is injected anywhere in Run 2. If the model itself emits <code>&lt;|im_start|&gt;answer</code>, that counts as a <i>natural delimiter</i>; otherwise the structural header alone is inserted. Reported token counts are <i>logical</i>: D and E are charged for the reused C tokens and time. Each question and condition has a 900-second timeout that includes reused time.</p>
+
+<h3>4.5 Format gate</h3>
+<p>After every epoch, condition C is generated on all 100 dev questions. The run records how often the model emits the answer delimiter by itself, how often an answer can be extracted, and how often the 8,192-token ceiling is hit. Only epoch 5 is gated. If it never emits the delimiter, the run stops before MATH-500 is opened. An override was preset so that an unattended run could not stall at the gate, but it was <b>never applied</b>: epoch 5 emitted the delimiter on 9% of dev questions, so the gate passed by itself.</p>
+
+<h3>4.6 Grading and statistics</h3>
+<p>The answer is the last explicit &ldquo;Answer:&rdquo; or &ldquo;Final answer:&rdquo; line, or else the last balanced <code>\boxed{}</code>; the extractor never guesses a trailing number. Equivalence uses an exact match first, then math-verify 0.9.0 [8] symbolic and numeric comparison. The denominator is always 500: extraction failures and timeouts count as wrong, and infrastructure errors would halt the run rather than shrink the denominator. Paired differences use 10,000 bootstrap resamples of question IDs (seed 42), with percentile 95% intervals. These intervals are descriptive and not adjusted for multiple comparisons. Single-condition accuracies use 95% Wilson intervals. <i>Rescued</i> means a question goes from wrong to right; <i>spoiled</i> means right to wrong.</p>
+
+<div class="keep">
+<div class="pipe">
+  <div class="stage"><div class="k">STAGE 1</div><div class="t">Setup &amp; data</div><div class="d">Pinned packages, model and s1K; SHA-256 checks; 896 / 100 split; exact token counts</div></div>
+  <div class="arrow"><svg width="8" height="8" viewBox="0 0 8 8"><path d="M0 4 H6 M3.6 1.6 L6.2 4 L3.6 6.4" fill="none" stroke="#666666" stroke-width="0.9"/></svg></div>
+  <div class="stage"><div class="k">STAGE 2</div><div class="t">Memory probes</div><div class="d">Longest-example LoRA step; vLLM capacity on the base model (64 sequences)</div></div>
+  <div class="arrow"><svg width="8" height="8" viewBox="0 0 8 8"><path d="M0 4 H6 M3.6 1.6 L6.2 4 L3.6 6.4" fill="none" stroke="#666666" stroke-width="0.9"/></svg></div>
+  <div class="stage loop"><div class="k">EACH EPOCH</div><div class="t">Train</div><div class="d">56 updates; dev NLL on 555,371 tokens; checkpoint</div></div>
+  <div class="arrow"><svg width="8" height="8" viewBox="0 0 8 8"><path d="M0 4 H6 M3.6 1.6 L6.2 4 L3.6 6.4" fill="none" stroke="#666666" stroke-width="0.9"/></svg></div>
+  <div class="stage loop"><div class="k">EACH EPOCH</div><div class="t">Merge &amp; export</div><div class="d">FP32 merge check, then BF16 agreement check</div></div>
+  <div class="arrow"><svg width="8" height="8" viewBox="0 0 8 8"><path d="M0 4 H6 M3.6 1.6 L6.2 4 L3.6 6.4" fill="none" stroke="#666666" stroke-width="0.9"/></svg></div>
+  <div class="stage loop"><div class="k">EACH EPOCH</div><div class="t">Dev check</div><div class="d">C on 100 dev questions; delimiter, extractable, ceiling</div></div>
+  <div class="arrow"><svg width="8" height="8" viewBox="0 0 8 8"><path d="M0 4 H6 M3.6 1.6 L6.2 4 L3.6 6.4" fill="none" stroke="#666666" stroke-width="0.9"/></svg></div>
+  <div class="stage"><div class="k">GATE PASSED</div><div class="t">MATH-500</div><div class="d">Base: A, B, B2_C, B2_D1024. Adapted: C, then D and E from C&rsquo;s saved prefix</div></div>
+  <div class="arrow"><svg width="8" height="8" viewBox="0 0 8 8"><path d="M0 4 H6 M3.6 1.6 L6.2 4 L3.6 6.4" fill="none" stroke="#666666" stroke-width="0.9"/></svg></div>
+  <div class="stage"><div class="k">FINAL</div><div class="t">Grade &amp; analyse</div><div class="d">math-verify; paired bootstrap; tables, figures; results.zip</div></div>
+</div>
+<p class="caption" style="margin-top:5pt"><b>Figure 1.</b> The pipeline run by the notebook. A detached background driver runs each stage in its own process. Stages are sealed with checksums, so <i>Run All</i> after a crash resumes from the last completed stage, epoch or question. The three blue stages repeat for epochs 1&ndash;5; only epoch 5 gates MATH-500.</p>
+</div>
+
+<!-- ============================================================ 5 -->
+<h2><span class="n">5</span>Experimental setup</h2>
+<table class="text">
+<tbody>
+<tr><td>GPU</td><td>NVIDIA RTX A2000 12 GB (11.6 GiB usable, 70 W board limit); driver 595.84, CUDA 12.8</td></tr>
+<tr><td>Host</td><td>Pop!_OS 22.04 LTS (Ubuntu 22.04 base), x86_64; 14 cores / 28 threads; 31 GB RAM</td></tr>
+<tr><td>Software</td><td>Python 3.12; PyTorch 2.9.0 + PEFT 0.17.1 (training); vLLM 0.11.2 (generation); math-verify 0.9.0 + SymPy 1.14.0 (grading); fully pinned dependency lock</td></tr>
+<tr><td>Selected modes</td><td>Training mode <code>lora</code> (memory probe passed); vLLM <code>MAX_NUM_SEQS</code> = 64 (first probe passed); no out-of-memory replays</td></tr>
+</tbody></table>
+<p class="caption"><b>Table 5.</b> Run environment, from the run&rsquo;s recorded evidence.</p>
+
+<table class="num">
+<thead><tr><th>Stage</th><th>Measured wall time</th><th class="l">Notes</th></tr></thead>
+<tbody>
+<tr><td>Environment install, downloads, probes</td><td>1.5 h</td><td class="l">Dependency install alone took 83 min</td></tr>
+<tr><td>Training, 5 epochs (280 updates)</td><td>11.1 h</td><td class="l">About 142 s per update; 636 input tokens/s; 7.4 GB peak VRAM</td></tr>
+<tr><td>Per-epoch dev NLL, merge/export, dev generation</td><td>1.9 h</td><td class="l">5 &times; (NLL on 555,371 tokens + 100 dev generations)</td></tr>
+<tr><td>MATH-500, base model (4 conditions)</td><td>0.3 h</td><td class="l">2,000 generations</td></tr>
+<tr><td>MATH-500, fine-tuned model (7 conditions)</td><td>2.4 h</td><td class="l">3,500 generations; D and E reuse C&rsquo;s prefixes</td></tr>
+<tr><td>Grading, bootstrap, packaging</td><td>0.1 h</td><td class="l"></td></tr>
+<tr class="sep"><td><b>Total</b></td><td><b>17.3 h</b></td><td class="l">15.8 h of GPU stages; 1.09 kWh GPU board energy</td></tr>
+</tbody></table>
+<p class="caption"><b>Table 6.</b> Runtime breakdown. Generation produced 11,970,727 new tokens at 770 tokens/s overall. Energy is integrated from <code>nvidia-smi</code> board power and excludes the rest of the machine.</p>
+
+<!-- ============================================================ 6 -->
+<h2 class="pb"><span class="n">6</span>Results</h2>
+<h3>6.1 Training dynamics (RQ5)</h3>
+<p>Training loss falls steadily from 0.436 to 0.323. Held-out dev NLL is lowest after epoch 2 (0.406) and then creeps back to 0.415, a mild sign of overfitting from repeated passes over 896 examples. As pre-registered, epoch 5 remains the primary model regardless. The share of dev outputs in which the model emits the answer delimiter by itself rises from 3% to a peak of 16% at epoch 3, then settles at 9%. Throughout, 82&ndash;94% of dev outputs run into the 8,192-token ceiling.</p>
+<figure><img src="figures/fig2_training.svg" alt="Training loss and dev NLL per epoch; dev format metrics per epoch"></figure>
+<p class="caption"><b>Figure 2.</b> Left: token-mean training loss and held-out dev NLL. Right: share of the 100 dev questions in which condition C emits the answer delimiter itself, yields an extractable answer, or hits the 8,192-token reasoning ceiling. The dashed line marks the pre-registered primary model.</p>
+<!--TABLE_EPOCHS-->
+<p class="caption"><b>Table 7.</b> Per-epoch metrics. Dev NLL is measured on the same 555,371 target tokens every epoch; the lowest value is in bold.</p>
+
+<h3>6.2 MATH-500 accuracy</h3>
+<p>The untrained base model with a step-by-step prompt (B) is clearly the best condition, at 56.6%. All fine-tuned conditions fall in a narrow band of 38.8&ndash;41.8%, except the tightest cap (D256, 34.2%). The base model in the s1 format sits at the same level (41.8% and 42.4%). Answer-only prompting (A) is lowest at 30.4%, which confirms that reasoning helps this model at all.</p>
+<figure><img src="figures/fig3_accuracy.svg" alt="MATH-500 accuracy for all 11 conditions"></figure>
+<p class="caption"><b>Figure 3.</b> MATH-500 accuracy for each condition, n = 500 each. Black whiskers are 95% Wilson intervals. Colours mark the model and format group.</p>
+<!--TABLE_MAIN-->
+<p class="caption"><b>Table 8.</b> Results per condition. &ldquo;Mean tokens&rdquo; and &ldquo;Median tokens&rdquo; are logical generated tokens per question; for D and E they include the reused C reasoning. &ldquo;No answer&rdquo; is the share of outputs with no extractable final answer, all scored as wrong. Latency is measured under a shared batched scheduler, not as isolated requests.</p>
+
+<h3>6.3 Does training help? (RQ1, RQ2)</h3>
+<p>The cleanest test of fine-tuning is C against B2_C. Both use the same think/answer format, the same budgets and the same 500 questions; the only difference is the LoRA adapter. The difference is <b>&minus;0.6 pp</b> (95% CI [&minus;5.6, +4.4]). The adapter fixes 81 questions and breaks 84, which essentially cancel out. The capped pair agrees: D1024 against B2_D1024 is &minus;1.4 pp [&minus;6.4, +3.4]. Training changed <i>which</i> questions are solved, not <i>how many</i> (Section 6.6).</p>
+<p>Against ordinary prompting of the untrained model, the fine-tuned model beats direct answering by 10.8 pp. It loses to the step-by-step prompt by <b>15.4 pp</b> (95% CI [10.8, 20.0]), even though it uses about 8.4 times as many tokens (6,787 against 808 on average). The B-to-C comparison changes the prompt as well as the weights, so it is not a pure training effect. The matched controls above isolate training, and they show no gain.</p>
+
+<h3>6.4 Budget forcing (RQ3, RQ4)</h3>
+<p><b>Truncation.</b> Cutting reasoning short hurts only at very small budgets. D256 loses 7.0 pp against natural stopping. D512 loses 2.4 pp, with an interval that includes zero. From 1,024 tokens upward accuracy is flat (41.0&ndash;41.8%), while cost falls sharply. D1024 matches C at 1,884 instead of 6,787 mean tokens (72% fewer) and about one quarter of the latency. Short caps also expose the termination problem in a second place: after a 256-token cap, the forced answer phase itself runs to its 1,536-token limit on 244 of 500 questions.</p>
+<p><b>Extension.</b> &ldquo;Wait&rdquo; can only be applied where C stopped by itself, which happened on 37% of questions; the other 63% end at the cap, so there is no stop to suppress. Where it fires, it adds about 440 (E1) to 700 (E2) tokens per question on average, but changes accuracy by +0.2 pp (10 rescued, 9 spoiled) and &minus;0.6 pp (9 rescued, 12 spoiled). Neither interval excludes zero.</p>
+<figure><img src="figures/fig4_cost.svg" alt="Accuracy against mean generated tokens for all conditions"></figure>
+<p class="caption"><b>Figure 4.</b> Accuracy against mean generated tokens per question (log scale). The blue line traces budget forcing on the fine-tuned model, from the 256-token cap to natural stopping. It flattens from 1,024 tokens upward and stays well below the base model&rsquo;s step-by-step prompt (B) at a fraction of the cost.</p>
+
+<h3>6.5 All paired comparisons</h3>
+<figure><img src="figures/fig5_paired.svg" alt="Paired accuracy differences with 95% bootstrap intervals"></figure>
+<p class="caption"><b>Figure 5.</b> Paired accuracy differences on the same 500 questions, with 95% paired bootstrap intervals. Filled markers: interval excludes zero.</p>
+<!--TABLE_PAIRED-->
+<p class="caption"><b>Table 9.</b> Paired comparisons, written as accuracy(first) &minus; accuracy(second). <i>Rescued</i>: the second condition was wrong and the first right; <i>spoiled</i>: the reverse. Bold differences have an interval that excludes zero. Intervals are unadjusted for the ten comparisons.</p>
+
+<h3>6.6 Accuracy by subject</h3>
+<p>Against its matched base control, the fine-tuned model is better in algebra, prealgebra, geometry, and counting and probability. It is clearly worse in number theory and intermediate algebra. These two subjects plausibly need longer derivations, where an unfinished reasoning chain costs the most. The step-by-step base prompt leads in every subject. Subject subsets are small (38&ndash;124 questions), so these differences are descriptive.</p>
+<figure><img src="figures/fig6_subjects.svg" alt="Accuracy by MATH-500 subject for B, B2_C and C"></figure>
+<p class="caption"><b>Figure 6.</b> Accuracy by MATH-500 subject. The gray bar spans the three conditions in each subject.</p>
+<!--TABLE_SUBJECTS-->
+<p class="caption"><b>Table 10.</b> Accuracy by subject. Appendix D explains how these per-subject counts were obtained and checked.</p>
+
+<h3>6.7 Failure analysis: the model does not stop thinking</h3>
+<p>The main weakness of the fine-tuned model is termination. Under natural stopping, <b>315 of 500</b> outputs (63%) reach the 8,192-token reasoning cap instead of ending their reasoning. In addition, 120 outputs exhaust the 1,536-token answer budget, and 11 hit the 900-second timeout. Splitting C by whether reasoning ended on its own shows the cost directly:</p>
+<table class="num keep">
+<thead><tr><th>Outcome under C</th><th>Questions</th><th>Share</th><th>Correct</th><th>Accuracy</th></tr></thead>
+<tbody>
+<tr><td>Reasoning ended on its own</td><td>185</td><td>37.0%</td><td>120</td><td><b>64.9%</b></td></tr>
+<tr><td>Reached the 8,192-token reasoning cap</td><td>315</td><td>63.0%</td><td>86</td><td><b>27.3%</b></td></tr>
+<tr class="sep"><td>All</td><td>500</td><td>100%</td><td>206</td><td>41.2%</td></tr>
+</tbody></table>
+<p class="caption"><b>Table 11.</b> Condition C split by how the reasoning phase ended. 126 of the 315 capped outputs produce no extractable answer at all.</p>
+<p>When the model finishes reasoning by itself, it is accurate: 64.9% is above the base model&rsquo;s best overall score, although these are probably the easier problems. On the other 63% it keeps going, typically by re-deriving or re-checking steps it has already done, until it is cut off. It must then answer from an unfinished chain. The base model in the same format behaves very differently: its median reasoning length is 477 tokens, and only 23 of 500 outputs reach the cap. Repetition loops, three or more adjacent repeats of an 8&ndash;64-token block, are rare (3.4% of C outputs). The problem is long, unfocused reasoning rather than literal looping.</p>
+
+<!-- ============================================================ 7 -->
+<h2><span class="n">7</span>Run 1 versus Run 2</h2>
+<p>Every condition the two runs share scores 11.8&ndash;14.2 points higher in Run 2 (Figure 7). The shift is almost uniform, and it is just as large for the <b>untrained</b> conditions: A rises by 12.4 and B by 13.6 points. Training cannot explain a gain in conditions that use no trained weights. Most of the shift therefore comes from the evaluation setup. Run 1 evaluated a base model rebuilt from 4-bit weights; Run 2 uses the original BF16 weights, on a different GPU and serving configuration. Within each run, the fine-tuned model trails the base model&rsquo;s step-by-step prompt by a similar margin: 14.4 pp in Run 1 and 15.4 pp in Run 2.</p>
+<figure><img src="figures/fig7_runs.svg" alt="Accuracy per condition in Run 1 and Run 2"></figure>
+<p class="caption"><b>Figure 7.</b> MATH-500 accuracy in Run 1 (gray) and Run 2 (blue) for the nine conditions both runs share. The runs differ in training, base precision, evaluation hardware and answer readout, so this is not an isolated comparison of training recipes.</p>
+<!--TABLE_RUNS-->
+<p class="caption"><b>Table 12.</b> Shared conditions in both runs. Mean tokens are total generated tokens per question. &ldquo;No answer&rdquo; counts outputs with no extractable answer. Run 1 injected a &ldquo;Final Answer:&rdquo; label for C/D/E, which makes extraction easier; Run 2 does not.</p>
+<p>What Run 2 does establish beyond Run 1:</p>
+<ul>
+<li><b>A faithful training recipe.</b> Five epochs, the paper&rsquo;s optimiser, warm-up and cosine schedule, and an unquantised base remove the main confounds of Run 1. The null result can no longer be blamed on one epoch or on 4-bit training.</li>
+<li><b>The format was learned.</b> The adapter emits the s1 answer delimiter by itself on 9% of dev questions (16% at epoch 3). Run 1 never did so on the test set. Dev NLL after training is 0.415, against 0.480 in Run 1, although the two runs use different base precision.</li>
+<li><b>Training effect isolated.</b> The matched controls B2_C and B2_D1024 show directly that, at a fixed format, training changes accuracy by about zero. Run 1 could not separate training from prompting.</li>
+<li><b>Cleaner budget-forcing estimates.</b> D and E now reuse C&rsquo;s exact reasoning prefix, so their differences from C are caused by the intervention alone. The conclusion is the same in both runs: caps from 1,024 tokens up cost nothing (82% and 72% token savings at D1024), and &ldquo;Wait&rdquo; does not help.</li>
+<li><b>Longer reasoning, stricter readout.</b> More training made the model imitate the long teacher traces more closely. C hits the reasoning cap on 63% of questions against 48% in Run 1, and without an injected answer label many capped outputs end with no answer.</li>
+</ul>
+
+<!-- ============================================================ 8 -->
+<h2><span class="n">8</span>Discussion</h2>
+<h3>8.1 Answers to the research questions</h3>
+<ul>
+<li><b>RQ1.</b> s1-style fine-tuning beats direct answering (+10.8 pp) but is 15.4 pp worse than simply prompting the base model to reason step by step.</li>
+<li><b>RQ2.</b> At a fixed format and budget, training has no measurable effect (&minus;0.6 pp [&minus;5.6, +4.4] and &minus;1.4 pp [&minus;6.4, +3.4]).</li>
+<li><b>RQ3.</b> Truncation costs accuracy only below 1,024 reasoning tokens; a 1,024-token cap matches natural stopping with 72% fewer tokens.</li>
+<li><b>RQ4.</b> &ldquo;Wait&rdquo; extension has no measurable effect (+0.2 and &minus;0.6 pp), partly because most outputs never stop on their own.</li>
+<li><b>RQ5.</b> Training loss falls steadily, while dev NLL bottoms out at epoch 2. The answer delimiter appears in at most 16% of dev outputs.</li>
+</ul>
+
+<h3>8.2 Relation to the s1 paper</h3>
+<p>Two parts of the s1 result need separating. First, supervised fine-tuning on s1K lifted the 32B model from 84.0% to 92.6% on MATH-500. That gain did not transfer: at 1.5B the adapter adds nothing over its matched control. Second, budget forcing added only 0.4 points on MATH-500 even at 32B; its visible scaling effect was on AIME 2024. Our null result for &ldquo;Wait&rdquo; on MATH-500 is therefore consistent with the paper rather than in conflict with it. A 32B model already has strong latent reasoning ability, and 1,000 traces mainly unlock and shape it. A 1.5B model has far less to unlock. Imitating traces that average about 5,650 tokens, written by a much stronger teacher, teaches it to produce long traces but not to converge within them.</p>
+
+<h3>8.3 What would likely help</h3>
+<ul>
+<li><b>Teach termination.</b> Train on shorter or budget-filtered traces, or add a length-aware objective (for example, reinforcement learning on correctness with a length penalty), so the model learns to finish.</li>
+<li><b>Use the dev-best checkpoint, honestly.</b> Epoch 2 has the lowest dev NLL. Evaluating it needs a separately pre-registered run; we deliberately did not select by test score.</li>
+<li><b>Find where the effect appears.</b> Repeat with full fine-tuning on a larger GPU, or with a 3B&ndash;7B base model.</li>
+<li><b>Other decoding.</b> Sampling with majority voting, which this study did not evaluate, may interact differently with longer reasoning.</li>
+</ul>
+
+<!-- ============================================================ 9 -->
+<h2><span class="n">9</span>Limitations and deviations</h2>
+<ul>
+<li><b>Single run.</b> One training seed (42) and one benchmark. Confidence intervals cover question sampling only, not training randomness, numerical non-determinism of batched CUDA generation, or grader error.</li>
+<li><b>LoRA instead of full fine-tuning</b>, with a 1e-4 learning rate, forced by the 12 GB GPU. Results may differ under full fine-tuning.</li>
+<li><b>Greedy decoding only.</b> Sampling and voting strategies were not evaluated.</li>
+<li><b>Descriptive statistics.</b> Ten paired comparisons with unadjusted intervals; no equivalence test was pre-specified, so &ldquo;no measurable effect&rdquo; is not proof of equivalence.</li>
+<li><b>Cost measures.</b> Latencies come from a shared batched scheduler, not isolated requests. Energy covers the GPU board only.</li>
+<li><b>Merge-check correction.</b> The first attempt (<code>s1-run2-seed42-full</code>) halted after epoch 1. Its check compared two BF16 computations with a 0.25-logit tolerance, which BF16 rounding alone exceeds in this 28-layer model; the merge itself was correct (max difference 0.001 against an exact FP32 reference). The check was replaced by the two-step check in Section 4.2. Because the code changed, training restarted from scratch under a new run name.</li>
+<li><b>Manual epoch-5 export.</b> Epoch 5&rsquo;s BF16 agreement was 0.896, just under the 0.90 bar, while its FP32 merge was exact (0.0017). All five disagreeing positions were near-ties: the top two FP32 candidates were 0.011&ndash;0.057 logits apart, and BF16 picked the second. With the project owner&rsquo;s approval, the export was produced with the identical procedure plus a per-position near-tie rule, then validated and sealed by the unmodified pipeline. It is recorded in the run archive (<code>evidence/merge-5.json</code>).</li>
+<li><b>Format-gate override</b> was preset for unattended running but not applied; results are not gate-overridden.</li>
+</ul>
+
+<!-- ============================================================ 10 -->
+<h2><span class="n">10</span>Conclusion</h2>
+<p>Run 2 repeated our s1 adaptation with the paper&rsquo;s training recipe, as far as a 12 GB GPU allows, and with a stricter, fully paired evaluation. Fine-tuning Qwen2.5-1.5B-Instruct on s1K did not improve mathematical accuracy. It scored 41.2% on MATH-500, against 41.8% for the untrained model in the same format and 56.6% for the untrained model with a step-by-step prompt. Budget forcing worked as a way to cut cost: a 1,024-token cap matches natural stopping with 72% fewer tokens. It did not work as a way to raise accuracy. The model learned to reason at length but not to finish. When it ended its reasoning by itself it was right 65% of the time, but it did so on only 37% of problems. At small scale, the bottleneck for s1-style training is termination, not reasoning style.</p>
+
+<!-- ============================================================ refs -->
+<h2>References</h2>
+<div class="refs">
+<p>[1] N. Muennighoff, Z. Yang, W. Shi, X. L. Li, L. Fei-Fei, H. Hajishirzi, L. Zettlemoyer, P. Liang, E. Cand&egrave;s, T. Hashimoto. s1: Simple test-time scaling. arXiv:2501.19393v1, 2025. Code: github.com/simplescaling/s1.</p>
+<p>[2] Qwen Team. Qwen2.5 Technical Report. arXiv:2412.15115, 2024.</p>
+<p>[3] E. J. Hu, Y. Shen, P. Wallis, Z. Allen-Zhu, Y. Li, S. Wang, L. Wang, W. Chen. LoRA: Low-Rank Adaptation of Large Language Models. ICLR 2022, arXiv:2106.09685.</p>
+<p>[4] W. Kwon et al. Efficient Memory Management for Large Language Model Serving with PagedAttention. SOSP 2023, arXiv:2309.06180.</p>
+<p>[5] D. Hendrycks et al. Measuring Mathematical Problem Solving with the MATH Dataset. NeurIPS 2021, arXiv:2103.03874.</p>
+<p>[6] H. Lightman et al. Let&rsquo;s Verify Step by Step (source of the MATH-500 subset). arXiv:2305.20050, 2023.</p>
+<p>[7] J. Wei et al. Chain-of-Thought Prompting Elicits Reasoning in Large Language Models. NeurIPS 2022, arXiv:2201.11903.</p>
+<p>[8] Hugging Face. Math-Verify, version 0.9.0. github.com/huggingface/Math-Verify.</p>
+</div>
+
+<!-- ============================================================ appendices -->
+<h2>Appendix A. The run notebook</h2>
+<p>The whole experiment is one self-contained Jupyter notebook, <code>run2_s1_training_evaluation.ipynb</code>. All code and frozen manifests are embedded in it as a checksummed, compressed payload, so it needs no repository clone, data bundle or login. It runs on Linux x86_64 (native Ubuntu or WSL2) with one BF16-capable NVIDIA GPU of at least 12 GB, at least 60 GB of free disk and internet access. The executed version is stored in our repository as <code>notebooks/run2_s1_training_evaluation_A2000.ipynb</code>.</p>
+<table class="text">
+<thead><tr><th>Cell</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>Overview, one-time setup commands (uv, Python 3.12 kernel, JupyterLab), hardware requirements and time estimates.</td></tr>
+<tr><td>1</td><td>Parameters: <code>SEED=42</code>, <code>PILOT=False</code> (full run), <code>TRAIN_MODE='lora'</code>, <code>MAX_NUM_SEQS=64</code>, <code>GPU_MEMORY_UTILIZATION=0.85</code>, <code>EVAL_ALL_EPOCHS=False</code>, <code>HOURLY_PRICE=None</code>, <code>RUN_NAME</code> and the workspace directory.</td></tr>
+<tr><td>2&ndash;3</td><td>Unpack the embedded gzip/base64 payload of 26 files, verify every SHA-256, and compute the <i>run identity</i>: a hash of parameters and code that guards every stage, checkpoint and journal row.</td></tr>
+<tr><td>4&ndash;5</td><td>Local-PC preflight: Linux and Python 3.12, C compiler, Python headers, NVIDIA driver &ge; 570, VRAM and free VRAM, disk, RAM and internet. Then prints the paper-versus-run comparison table.</td></tr>
+<tr><td>6&ndash;7</td><td>Format-gate explanation and the optional override, preset in the reported run but never applied.</td></tr>
+<tr><td>8</td><td>Launch, or attach to, the detached background driver (<code>scripts.run2.driver</code>). If the run is already complete, it says so and moves on to display results.</td></tr>
+<tr><td>9&ndash;10</td><td>Live monitor: new log lines, a progress line with a training ETA every 10 minutes, then final tables, figures and download links for <code>results.zip</code>.</td></tr>
+</tbody></table>
+<p class="caption"><b>Table A1.</b> Notebook cells.</p>
+<p><b>Running it.</b> Open the notebook with the Python 3.12 kernel, keep the defaults and choose <i>Run All</i>. Keep the machine awake; closing the browser does not stop the background job. On the machine that holds the completed run directory, <i>Run All</i> with the same <code>RUN_NAME</code> re-attaches and redisplays the finished results without retraining. A full run takes about 17 hours on an RTX A2000. <code>PILOT=True</code> runs a one-hour smoke test (3 updates, 20 questions), which normally stops at the format gate by design.</p>
+<p><b>Outputs.</b> <code>results.zip</code> (4.7 GB) holds the exact code and manifests, preflight and environment evidence, merge checks, LoRA checkpoints for every epoch, per-epoch metrics, raw generation journals, graded journals, the analysis tables and figures, the 500 questions used and all logs. Its checksum is written to a separate <code>results.zip.sha256</code> file. Dense BF16 exports and the base model stay on the workstation disk.</p>
+
+<h2>Appendix B. Reproducibility</h2>
+<table class="text">
+<tbody>
+<tr><td>Paper</td><td>Muennighoff et al., arXiv:2501.19393v1; implementation simplescaling/s1 @ 77272c6e925d610257a50b520bad15330b513389</td></tr>
+<tr><td>Model</td><td>Qwen/Qwen2.5-1.5B-Instruct @ 989aa7980e4cf806f80c7fef2b1adb7bc71aa306</td></tr>
+<tr><td>Training data</td><td>simplescaling/s1K @ 278d72baaa2b887a7e76a70a0ae254a5a45536e4</td></tr>
+<tr><td>Test data</td><td>HuggingFaceH4/MATH-500 @ 6e4ed1a2a79af7d8630a6b768ec859cb5af4d3be, test split</td></tr>
+<tr><td>Seeds</td><td>Training 42 &middot; data split 42 (frozen from Run 1) &middot; bootstrap 42, 10,000 resamples</td></tr>
+<tr><td>Budgets</td><td>Reasoning 8,192 &middot; answer 1,536 &middot; absolute ceiling 12,288 &middot; A/B total 9,728 &middot; timeout 900 s</td></tr>
+<tr><td>Run identity</td><td><code>715d770a8e6b1d4d411ffff0e768f5aa2d3105970042ccb71f093a888eccd53f</code></td></tr>
+<tr><td>results.zip SHA-256</td><td><code>7a3ca84b64fbf4b89ab36545d27c1d22597897d7121f160d66ef552278846bab</code></td></tr>
+<tr><td>Notebook SHA-256</td><td><code>5a1787b5354922a70dabc405b5d5bef77d833fb39f1f73b35db38f667d299394</code></td></tr>
+<tr><td>Published run</td><td>github.com/Mibrahim2003/NLP-Project @ b71dcd3253ad5b871e2ff2d29fc271f882411979</td></tr>
+</tbody></table>
+<p class="caption"><b>Table B1.</b> Pinned sources, settings and checksums.</p>
+
+<h2>Appendix C. Merge verification per epoch</h2>
+<table class="num">
+<thead><tr><th>Epoch</th><th>FP32 merge, max |&Delta; logit|</th><th>BF16 top-1 agreement (3 probes)</th><th>Mean agreement</th><th class="l">Status</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>0.0025</td><td>1.000 / 0.938 / 0.938</td><td>0.958</td><td class="l">Passed</td></tr>
+<tr><td>2</td><td>0.0016</td><td>1.000 / 1.000 / 0.938</td><td>0.979</td><td class="l">Passed</td></tr>
+<tr><td>3</td><td>0.0014</td><td>1.000 / 0.938 / 0.938</td><td>0.958</td><td class="l">Passed</td></tr>
+<tr><td>4</td><td>0.0015</td><td>1.000 / 0.938 / 0.875</td><td>0.938</td><td class="l">Passed</td></tr>
+<tr class="hl"><td>5</td><td>0.0017</td><td>1.000 / 0.812 / 0.875</td><td>0.896</td><td class="l">Passed under the near-tie rule (manual export)</td></tr>
+</tbody></table>
+<p class="caption"><b>Table C1.</b> Each epoch&rsquo;s FP32 merge matched the unmerged FP32 model within 0.0025 logits (tolerance 0.05). BF16 agreement counts top-1 matches over 3 dev prompts &times; 16 positions against the FP32 reference; the untrained base scores 0.56&ndash;0.63 on the same probes.</p>
+
+<h2>Appendix D. Data sources for this report</h2>
+<p class="small">All Run 2 numbers come from the result tables published with the run (<code>table1.csv</code>, <code>table2.csv</code>, <code>per-epoch.csv</code>, <code>statistics.json</code>, <code>time-cost-energy.json</code>), copied unchanged into <code>docs/run2/source/</code> with their SHA-256 checksums. The run environment, runtime breakdown, merge checks and the C outcome split (Table 11) come from the run&rsquo;s own analysis write-up in the same repository. The 4.7 GB <code>results.zip</code> with raw generations stays on the training workstation and was not re-graded for this report. Per-subject counts (Table 10) were read from the run&rsquo;s subject figure, because the raw grades are only in the archive. Each bar height was converted to a count of correct answers; every value lay within 0.26 of a whole number. The per-subject counts add up exactly to each condition&rsquo;s overall total (B 283, B2_C 209, C 206), so the reading is exact. Run 1 numbers come from <code>docs/final_results.json</code>. All figures in this report were redrawn from these files by <code>scripts/build_run2_report.py</code>.</p>
+
+</body>
+</html>

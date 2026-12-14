@@ -1,0 +1,41 @@
+{
+  "method": "Recovered from upstream results/figures/accuracy-by-subject.png (raw grades are only in the 4.7 GB results.zip). Each bar height was measured in pixels against the y-axis ticks and converted to correct = accuracy x n, then rounded. Every value lies within 0.26 of an integer, and each condition's subject counts sum exactly to its overall correct count in table1.csv (B 283, B2_C 209, C 206). Algebra also matches the upstream report text (C 66.9%, B2_C 58.1%).",
+  "subject_n": {
+    "Algebra": 124,
+    "Prealgebra": 82,
+    "Number Theory": 62,
+    "Counting & Probability": 38,
+    "Geometry": 41,
+    "Intermediate Algebra": 97,
+    "Precalculus": 56
+  },
+  "correct": {
+    "B": {
+      "Algebra": 95,
+      "Prealgebra": 58,
+      "Number Theory": 37,
+      "Counting & Probability": 17,
+      "Geometry": 21,
+      "Intermediate Algebra": 36,
+      "Precalculus": 19
+    },
+    "B2_C": {
+      "Algebra": 72,
+      "Prealgebra": 34,
+      "Number Theory": 32,
+      "Counting & Probability": 7,
+      "Geometry": 12,
+      "Intermediate Algebra": 35,
+      "Precalculus": 17
+    },
+    "C": {
+      "Algebra": 83,
+      "Prealgebra": 41,
+      "Number Theory": 21,
+      "Counting & Probability": 11,
+      "Geometry": 15,
+      "Intermediate Algebra": 19,
+      "Precalculus": 16
+    }
+  }
+}
