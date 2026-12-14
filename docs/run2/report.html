@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <title>Small-Scale s1 on Qwen2.5-1.5B: Final Report (Run 2)</title>
-<meta name="author" content="Faisal Imran; Muhammad Ibrahim; Hamza Saeed">
+<meta name="author" content="Faisal Imran; Muhammad Ibrahim">
 <meta name="description" content="s1-style fine-tuning and budget forcing on Qwen2.5-1.5B-Instruct, evaluated on MATH-500">
 <style>
 @page {
   size: A4;
   margin: 19mm 19mm 17mm 19mm;
   @top-left { content: "Small-scale s1 on Qwen2.5-1.5B \2014  Final report (Run 2)"; font-family: "Helvetica Neue"; font-size: 7.4pt; color: #666666; vertical-align: bottom; padding-bottom: 5mm; }
-  @top-right { content: "Imran \00B7  Ibrahim \00B7  Saeed"; font-family: "Helvetica Neue"; font-size: 7.4pt; color: #666666; vertical-align: bottom; padding-bottom: 5mm; }
+  @top-right { content: "Imran \00B7  Ibrahim"; font-family: "Helvetica Neue"; font-size: 7.4pt; color: #666666; vertical-align: bottom; padding-bottom: 5mm; }
   @bottom-right { content: counter(page) " / " counter(pages); font-family: "Helvetica Neue"; font-size: 7.4pt; color: #666666; vertical-align: top; padding-top: 4mm; }
 }
 @page :first { @top-left { content: none; } @top-right { content: none; } }
@@ -95,7 +95,7 @@ pre { font-size: 7.5pt; line-height: 1.42; background: #f4f5f7; border-radius: 3
 <!-- ============================================================ TITLE -->
 <h1>Small-Scale s1: Does s1K Fine-Tuning and Budget Forcing Help a 1.5B Model?</h1>
 <p class="subtitle">Final project report on Run 2. Qwen2.5-1.5B-Instruct was trained for five epochs on one 12 GB RTX A2000, following the s1 paper&rsquo;s optimisation recipe, and evaluated under 11 conditions on all 500 MATH-500 problems.</p>
-<p class="authors">Faisal Imran &middot; Muhammad Ibrahim &middot; Hamza Saeed</p>
+<p class="authors">Faisal Imran (2023189) &middot; Muhammad Ibrahim (2023447)</p>
 <p class="meta">NLP course project &middot; 14 December 2026 &middot; Reference paper: Muennighoff et al., <i>s1: Simple test-time scaling</i>, arXiv:2501.19393v1<br>
 Run <code>s1-run2-seed42-full-fp32merge</code>, completed 13 December 2026 &middot; 17.3 h wall time &middot; 1.09 kWh GPU energy &middot; 5,500 graded generations</p>
 <div class="rule"></div>

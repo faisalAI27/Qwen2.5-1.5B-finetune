@@ -1,7 +1,7 @@
 # Implementation Plan — s1 Test-Time Scaling on a 1.5B Model
 
 **Project:** Resource-Constrained Adaptation of *s1: Simple test-time scaling*  
-**Team:** Faisal Imran · Muhammad Ibrahim · Hamza Saeed  
+**Team:** Faisal Imran (2023189) · Muhammad Ibrahim (2023447)  
 **Planning status:** Stages 1–10 research deliverables complete under the accepted single-run decision; full FP16/vLLM MATH-500 evaluation verified, local partial run retired; external venue submission is optional and not performed
 **Primary specification:** `NLP_Proposal.pdf` (the group's approved project proposal)  
 **Last reviewed:** 2026-11-17

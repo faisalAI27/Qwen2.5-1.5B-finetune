@@ -24,7 +24,9 @@ def code(text):
 md(r'''
 # Viva demo: s1-style reasoning on Qwen2.5-1.5B
 
-**Team:** Faisal Imran · Muhammad Ibrahim · Hamza Saeed. **Paper:** Muennighoff et al., *s1: Simple test-time scaling* (2025).
+**Team:** Faisal Imran (2023189) · Muhammad Ibrahim (2023447). **Paper:** Muennighoff et al., *s1: Simple test-time scaling* (2025).
+
+[Open in Google Colab](https://colab.research.google.com/github/faisalAI27/Qwen2.5-1.5B-finetune/blob/run2-results-and-viva/notebooks/viva_demo.ipynb)
 
 This notebook loads **our fine-tuned model** from Hugging Face: Qwen2.5-1.5B-Instruct after 5 epochs of LoRA training on s1K. The notebook then walks through the project live, using our own project code. The 17-hour training and evaluation run was done once, on the RTX A2000. Its results are loaded here from `docs/run2/`.
 
@@ -41,7 +43,10 @@ This notebook loads **our fine-tuned model** from Hugging Face: Qwen2.5-1.5B-Ins
 | 9 | Optional: the untrained base model on the same inputs | D · comparison |
 | 10 | Where each step lives in our code | B · code structure |
 
-**How to run:** choose the kernel **Python (s1 viva)** (the project's `.venv-inference` environment) and run the cells from top to bottom. The first run downloads our 295 MB LoRA adapter; later runs load it from the cache, so no internet is needed. On the M1 Mac the model writes about 11 tokens per second, so one question with a 1,024-token thinking budget takes about 2 minutes. On the RTX A2000 it takes well under a minute.
+**How to run:** run the cells from top to bottom.
+
+* **Google Colab:** choose *Runtime → Change runtime type → T4 GPU*. The setup cell fetches our code from GitHub and installs the answer grader. §1 downloads the base model (3.1 GB) and our adapter (295 MB) from Hugging Face.
+* **The Mac:** choose the kernel **Python (s1 viva)** (the project's `.venv-inference` environment). The model and adapter are already cached, so no internet is needed. The model writes about 11 tokens per second, so one question with a 1,024-token thinking budget takes about 2 minutes.
 ''')
 
 md('## 0 · Setup')
@@ -51,16 +56,42 @@ from pathlib import Path
 warnings.filterwarnings('ignore')
 os.environ.setdefault('TOKENIZERS_PARALLELISM', 'false')
 
-# The project folder holds our code (src/s1small, scripts/run2) and the saved results (docs/run2).
-# It is found from the notebook's own folder, or at its usual place on the Mac.
-CANDIDATES = [Path.cwd(), *Path.cwd().parents, Path.home() / 'Desktop/MAIN/7TH SEMESTER/NLP/NLP_Project']
-PROJECT = next(p for p in CANDIDATES if (p / 'src' / 's1small').is_dir())
+# Our code (src/s1small, scripts/run2) and saved results (docs/run2) live in the project repository.
+# On the Mac it is found locally. Anywhere else (e.g. Google Colab) it is cloned from GitHub.
+REPO_URL = 'https://github.com/faisalAI27/Qwen2.5-1.5B-finetune.git'
+REPO_BRANCH = 'run2-results-and-viva'
+NEEDED = ('src/s1small', 'scripts/run2', 'docs/run2/source', 'manifests')
+
+
+def is_project(path):
+    return all((path / part).exists() for part in NEEDED)
+
+
+CANDIDATES = [Path.cwd(), *Path.cwd().parents, Path.home() / 'Desktop/MAIN/7TH SEMESTER/NLP/NLP_Project',
+              Path.cwd() / 'Qwen2.5-1.5B-finetune']
+PROJECT = next((p for p in CANDIDATES if is_project(p)), None)
+if PROJECT is None:
+    import shutil, subprocess
+    PROJECT = Path.cwd() / 'Qwen2.5-1.5B-finetune'
+    shutil.rmtree(PROJECT, ignore_errors=True)
+    print('Cloning our code from GitHub ...')
+    clone = subprocess.run(['git', 'clone', '-q', '--depth', '1', '--branch', REPO_BRANCH, REPO_URL, str(PROJECT)])
+    if clone.returncode != 0:            # the branch may already be merged into the default branch
+        subprocess.run(['git', 'clone', '-q', '--depth', '1', REPO_URL, str(PROJECT)], check=True)
+    assert is_project(PROJECT), 'The cloned repository does not contain the Run 2 files'
+
+# The answer grader (math-verify) is the only package a fresh Colab runtime lacks.
+import importlib.util, subprocess
+if importlib.util.find_spec('math_verify') is None:
+    subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'math-verify==0.9.0',
+                    'latex2sympy2_extended==1.11.0', 'antlr4-python3-runtime==4.13.2'], check=True)
 for path in (PROJECT, PROJECT / 'src'):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
 import torch
 import transformers
+from packaging.version import Version
 from transformers import AutoModelForCausalLM, AutoTokenizer, GenerationConfig, TextStreamer
 
 # Our published models (Hugging Face, pinned to the exact commits)
@@ -75,12 +106,20 @@ BASE_SOURCE = str(LOCAL_BASE) if (LOCAL_BASE / 'model.safetensors').exists() els
 
 if torch.cuda.is_available():
     DEVICE = 'cuda'
-    DTYPE = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+    # BF16 needs an Ampere or newer GPU (RTX A2000, A100, L4). A T4 is older: use FP32 there.
+    # FP16 has a much smaller range than BF16; FP32 is safe and the 6.2 GB model fits on a T4.
+    DTYPE = torch.bfloat16 if torch.cuda.get_device_capability()[0] >= 8 else torch.float32
 elif torch.backends.mps.is_available():
     DEVICE, DTYPE = 'mps', torch.bfloat16
 else:
     DEVICE, DTYPE = 'cpu', torch.float32
 torch.manual_seed(42)
+
+
+def load_causal_lm(source, revision):
+    # transformers >= 4.56 calls the argument `dtype`; older versions call it `torch_dtype`.
+    name = 'dtype' if Version(transformers.__version__) >= Version('4.56') else 'torch_dtype'
+    return AutoModelForCausalLM.from_pretrained(source, revision=revision, **{name: DTYPE})
 
 
 def wrap(text, width=110):
@@ -96,7 +135,8 @@ def empty_cache():
 
 
 print(f'Project folder : {PROJECT}')
-print(f'Device, dtype  : {DEVICE}, {str(DTYPE).replace("torch.", "")}')
+gpu = f' ({torch.cuda.get_device_name(0)})' if DEVICE == 'cuda' else ''
+print(f'Device, dtype  : {DEVICE}{gpu}, {str(DTYPE).replace("torch.", "")}')
 print(f'Versions       : torch {torch.__version__}, transformers {transformers.__version__}, Python {sys.version.split()[0]}')
 ''')
 
@@ -107,7 +147,7 @@ Training produced a **LoRA adapter**: two small matrices $A$ and $B$ for each of
 
 $$W = W_0 + \frac{\alpha}{r} B A = W_0 + 2\,BA$$
 
-The merge runs in FP32 and the result is rounded back to BF16. That is how our published merged model was made, so both give the same model. With `LOAD = 'merged'` the cell downloads that 3.1 GB merged model instead.
+The merge runs in FP32 and the result is rounded to BF16. That is how our published merged model was made, so both give the same model. With `LOAD = 'merged'` the cell downloads that 3.1 GB merged model instead.
 ''')
 code(r'''
 LOAD = 'adapter'      # 'adapter': base weights + our 295 MB adapter, merged here (good for a slow connection)
@@ -118,11 +158,11 @@ from safetensors.torch import load_file
 start = time.time()
 if LOAD == 'merged':
     tok = AutoTokenizer.from_pretrained(MERGED_ID, revision=MERGED_REVISION)
-    model = AutoModelForCausalLM.from_pretrained(MERGED_ID, revision=MERGED_REVISION, dtype=DTYPE)
+    model = load_causal_lm(MERGED_ID, MERGED_REVISION)
     LORA_FILE = None
 else:
     tok = AutoTokenizer.from_pretrained(BASE_SOURCE, revision=BASE_REVISION)
-    model = AutoModelForCausalLM.from_pretrained(BASE_SOURCE, revision=BASE_REVISION, dtype=DTYPE)
+    model = load_causal_lm(BASE_SOURCE, BASE_REVISION)
     lora_config = json.loads(Path(hf_hub_download(ADAPTER_ID, 'adapter_config.json', revision=ADAPTER_REVISION)).read_text())
     lora = load_file(hf_hub_download(ADAPTER_ID, 'adapter_model.safetensors', revision=ADAPTER_REVISION))
     scale = lora_config['lora_alpha'] / lora_config['r']                     # 128 / 64 = 2
@@ -134,7 +174,8 @@ else:
                 A, B = lora[key].float(), lora[key.replace('lora_A', 'lora_B')].float()
                 W0 = module.weight.float()
                 delta = scale * (B @ A)                                      # [d_out, r] @ [r, d_in] = [d_out, d_in]
-                module.weight.copy_((W0 + delta).to(module.weight.dtype))   # W = W0 + (alpha / r) B A
+                merged = (W0 + delta).to(torch.bfloat16)                    # W = W0 + (alpha / r) B A, rounded to BF16
+                module.weight.copy_(merged.to(module.weight.dtype))          # like the published model
                 change.append((delta.norm() / W0.norm()).item())
     LORA_FILE = {'matrices': len(change), 'numbers': sum(v.numel() for v in lora.values()),
                  'example': {k.split('.', 3)[-1]: list(v.shape) for k, v in lora.items() if '.layers.0.self_attn.q_proj.' in k}}
@@ -631,7 +672,7 @@ RUN_BASE_COMPARISON = True
 if RUN_BASE_COMPARISON:
     del model
     empty_cache()
-    model = AutoModelForCausalLM.from_pretrained(BASE_SOURCE, revision=BASE_REVISION, dtype=DTYPE).to(DEVICE).eval()
+    model = load_causal_lm(BASE_SOURCE, BASE_REVISION).to(DEVICE).eval()
     model.generation_config = GenerationConfig(do_sample=False, repetition_penalty=1.0, bos_token_id=151643,
                                                eos_token_id=[151643, 151645], pad_token_id=151643)
     with torch.no_grad():
@@ -674,7 +715,7 @@ md(r'''
 
 nb = nbf.v4.new_notebook()
 nb['cells'] = cells
-nb['metadata'] = {'kernelspec': {'display_name': 'Python (s1 viva)', 'language': 'python', 'name': 's1-viva'},
-                  'language_info': {'name': 'python'}}
+nb['metadata'] = {'kernelspec': {'display_name': 'Python 3', 'language': 'python', 'name': 'python3'},
+                  'language_info': {'name': 'python'}, 'accelerator': 'GPU', 'colab': {'gpuType': 'T4', 'provenance': []}}
 OUT.write_text(nbf.writes(nb))
 print('wrote', OUT.relative_to(ROOT), len(cells), 'cells')

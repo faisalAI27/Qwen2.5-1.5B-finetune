@@ -7,8 +7,6 @@ authors:
     given-names: Faisal
   - family-names: Ibrahim
     given-names: Muhammad
-  - family-names: Saeed
-    given-names: Hamza
 year: 2026
 date-released: 2026-11-17
 repository-code: "https://github.com/faisalAI27/Qwen2.5-1.5B-finetune"

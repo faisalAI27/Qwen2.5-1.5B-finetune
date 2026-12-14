@@ -1,6 +1,6 @@
 # Budget Forcing on a 1.5B Model: A Resource-Constrained Study
 
-Faisal Imran | Muhammad Ibrahim | Hamza Saeed
+Faisal Imran (2023189) | Muhammad Ibrahim (2023447)
 
 Research project report | 17 November 2026 | Completed single-run study
 

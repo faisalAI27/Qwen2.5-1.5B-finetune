@@ -1,6 +1,6 @@
 # s1-style test-time scaling on Qwen2.5-1.5B
 
-Research project by **Faisal Imran, Muhammad Ibrahim and Hamza Saeed**. We apply the s1 recipe (Muennighoff et al., 2025) at small scale: we fine-tune Qwen2.5-1.5B-Instruct on the 1,000 s1K reasoning traces, then evaluate it on all 500 MATH-500 questions with budget forcing. There were two runs. **Run 2 is the final result.** Run 1 was an earlier one-epoch attempt on a laptop and is documented further down.
+Research project by **Faisal Imran (2023189)** and **Muhammad Ibrahim (2023447)**. We apply the s1 recipe (Muennighoff et al., 2025) at small scale: we fine-tune Qwen2.5-1.5B-Instruct on the 1,000 s1K reasoning traces, then evaluate it on all 500 MATH-500 questions with budget forcing. There were two runs. **Run 2 is the final result.** Run 1 was an earlier one-epoch attempt on a laptop and is documented further down.
 
 ## Final result: Run 2 (5 epochs, one RTX A2000)
 

@@ -198,7 +198,7 @@ def write_documents(analysis, summary, diagnostics, verification):
     (docs/'results.md').write_text('# Final MATH-500 results\n\nThe complete, separately frozen FP16/vLLM RunPod run is the final benchmark. All 4,500 predictions and grades were verified; the partial Mac run is excluded.\n\n'+scores+'\n\n*Natural stopping has an 8,192-token reasoning safety ceiling; it is not unlimited. A/B reasoning counts are unavailable because their output is unstructured. All means include the full 500-question denominator. Seconds are concurrent request latency, not isolated latency.\n\n## Medians and cap events\n\n'+medians+'\n\nEvent categories can overlap; a reasoning cap is intentional in D conditions.\n\n## Paired uncertainty\n\n'+paired+'\n\n10,000 paired question-level bootstrap samples, seed 42, percentile 95% intervals; unadjusted and descriptive, with no equivalence margin. Failures remain in the 500-question denominator.\n\n'+f'D1024 matches the observed C accuracy with {reduction:.1f}% fewer total generated tokens. This is an observed efficiency result, not statistical equivalence or a new test-selected default. E2 uses {extra:.1f}% more tokens and gains one net correct answer. Base reasoning B is strongest, but B vs C changes both prompting/readout and adapter, so their gap is not a pure adapter effect.\n\n'+'![Accuracy and total cost](figures/final_accuracy_cost.png)\n\n![Paired intervals and transitions](figures/final_paired_transitions.png)\n\nSee [the qualitative audit](error_cases.md), [the paper](paper.md), and [machine-readable results](final_results.json).\n')
     paper = f'''# Budget Forcing on a 1.5B Model: A Resource-Constrained Study
 
-Faisal Imran | Muhammad Ibrahim | Hamza Saeed
+Faisal Imran (2023189) | Muhammad Ibrahim (2023447)
 
 Research project report | 17 November 2026 | Completed single-run study
 
@@ -397,7 +397,7 @@ def make_pdf(markdown_path, output):
     output.parent.mkdir(parents=True,exist_ok=True)
     width=A4[0]-86
     doc=SimpleDocTemplate(str(output),pagesize=A4,leftMargin=43,rightMargin=43,topMargin=42,bottomMargin=43,
-                          title='Budget Forcing on a 1.5B Model: A Resource-Constrained Study',author='Faisal Imran; Muhammad Ibrahim; Hamza Saeed')
+                          title='Budget Forcing on a 1.5B Model: A Resource-Constrained Study',author='Faisal Imran; Muhammad Ibrahim')
     story=[]; lines=markdown_path.read_text().splitlines();i=0
     while i<len(lines):
         line=lines[i].strip();i+=1

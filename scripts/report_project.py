@@ -69,7 +69,7 @@ def make_paper(report, stage6, freeze, run_id, hardware):
                        "Coverage is incomplete, so a full benchmark-accuracy comparison is unavailable. ")
     abstract_result += "All interventions are reported alongside actual token use, latency, extraction failures and paired uncertainty."
     lines = ["# s1 on an 8 GB Mac: A Resource-Constrained 1.5B QLoRA Study", "",
-             "Faisal Imran · Muhammad Ibrahim · Hamza Saeed", "", "**Research draft.** Venue-specific submission formatting has not been selected.", "",
+             "Faisal Imran (2023189) · Muhammad Ibrahim (2023447)", "", "**Research draft.** Venue-specific submission formatting has not been selected.", "",
              "## Abstract", "",
              "We study an adaptation of s1-style supervised reasoning and test-time budget forcing to Qwen2.5-1.5B-Instruct on a local Apple M1 MacBook Air with 8 GB unified memory. "
              "The study uses original s1K, a fixed development split and conservative benchmark-overlap exclusions. "
